@@ -73,3 +73,9 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Yerel Gradle önbelleği
+.gradle-home/
+
+# Firebase emülatör kayıtları
+*-debug.log

@@ -48,6 +48,8 @@ function MainTabs() {
         headerShown: false,
         tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: colors.faint,
+        // İkon kullanılmıyor; boş ikon alanı etiketleri aşağı itip kesiyordu.
+        tabBarIconStyle: {display: 'none'},
         tabBarLabelStyle: {fontSize: 12, fontWeight: '700'},
         tabBarStyle: {
           backgroundColor: colors.surface,

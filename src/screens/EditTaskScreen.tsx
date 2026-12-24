@@ -14,7 +14,11 @@ import {
 } from 'react-native';
 import {RouteProp} from '@react-navigation/native';
 import {RootStackParamList} from '../navigation/AppNavigator';
-import {getTaskById, updateTask} from '../services/taskService';
+import {
+  getTaskById,
+  updateTask,
+  updateTaskStatus,
+} from '../services/taskService';
 import {getProjects, ProjectItem} from '../services/projectService';
 import {getUsers, UserItem} from '../services/userService';
 import {useAuth} from '../context/AuthContext';
@@ -61,7 +65,7 @@ export default function EditTaskScreen({route}: Props) {
         const [task, projectData, userData] = await Promise.all([
           getTaskById(taskId),
           getProjects(),
-          getUsers(),
+          isAdmin ? getUsers() : Promise.resolve([]),
         ]);
 
         setProjects(projectData);
@@ -80,7 +84,7 @@ export default function EditTaskScreen({route}: Props) {
     };
 
     loadData();
-  }, [taskId]);
+  }, [taskId, isAdmin]);
 
   const selectedProject = useMemo(
     () => projects.find(project => project.id === projectId) || null,
@@ -146,16 +150,18 @@ export default function EditTaskScreen({route}: Props) {
 
     try {
       setSaving(true);
-      await updateTask(taskId, {
-        title: title.trim(),
-        description: description.trim(),
-        statusCode,
-        priority,
-        projectId,
-        userIds: selectedUserIds,
-        startDate: null,
-        completionDate: null,
-      });
+      if (isAdmin) {
+        await updateTask(taskId, {
+          title: title.trim(),
+          description: description.trim(),
+          statusCode,
+          priority,
+          projectId,
+          userIds: selectedUserIds,
+        });
+      } else {
+        await updateTaskStatus(taskId, statusCode);
+      }
       Alert.alert('Başarılı', 'Görev güncellendi.');
     } catch (error: any) {
       Alert.alert('Hata', error?.message || 'Görev güncellenemedi.');

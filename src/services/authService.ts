@@ -23,7 +23,7 @@ function normalizeDate(value: unknown) {
 export async function getUserProfile(uid: string): Promise<User> {
   const userDoc = await firestore().collection('users').doc(uid).get();
 
-  if (!userDoc.exists) {
+  if (!userDoc.exists()) {
     throw new Error('Kullanıcı profili bulunamadı.');
   }
 
