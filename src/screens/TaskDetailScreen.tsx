@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useCallback, useState} from 'react';
 import {
   ActivityIndicator,
   SafeAreaView,
@@ -7,7 +7,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import {RouteProp, useNavigation} from '@react-navigation/native';
+import {
+  RouteProp,
+  useFocusEffect,
+  useNavigation,
+} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {getTaskById, TaskItem} from '../services/taskService';
 import {RootStackParamList} from '../navigation/AppNavigator';
@@ -47,21 +51,24 @@ export default function TaskDetailScreen({route}: Props) {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
 
-  useEffect(() => {
-    const loadTask = async () => {
-      try {
-        setLoading(true);
-        setErrorMessage('');
-        setTask(await getTaskById(taskId));
-      } catch (error: any) {
-        setErrorMessage(error?.message || 'Görev detayı yüklenemedi.');
-      } finally {
-        setLoading(false);
-      }
-    };
+  // Düzenleme ekranından dönünce de güncel görev gösterilir.
+  useFocusEffect(
+    useCallback(() => {
+      const loadTask = async () => {
+        try {
+          setLoading(true);
+          setErrorMessage('');
+          setTask(await getTaskById(taskId));
+        } catch (error: any) {
+          setErrorMessage(error?.message || 'Görev detayı yüklenemedi.');
+        } finally {
+          setLoading(false);
+        }
+      };
 
-    loadTask();
-  }, [taskId]);
+      loadTask();
+    }, [taskId]),
+  );
 
   if (loading) {
     return (
