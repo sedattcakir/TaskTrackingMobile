@@ -34,8 +34,14 @@ export type CreateTaskPayload = {
   startDate: string | null;
 };
 
-export type UpdateTaskPayload = CreateTaskPayload & {
+export type UpdateTaskPayload = Omit<
+  CreateTaskPayload,
+  'completionDate' | 'startDate'
+> & {
   statusCode: number;
+  // Gönderilmezse görevin kayıtlı tarihleri korunur.
+  completionDate?: string | null;
+  startDate?: string | null;
 };
 
 function normalizeDate(value: unknown) {
@@ -92,32 +98,37 @@ async function buildTaskDocument(payload: CreateTaskPayload | UpdateTaskPayload)
     projectTitle: selectedProject?.title || '',
     assignedUserIds: payload.userIds,
     assignedUsers,
-    completionDate: payload.completionDate || null,
-    startDate: payload.startDate || null,
+    ...(payload.completionDate !== undefined && {
+      completionDate: payload.completionDate,
+    }),
+    ...(payload.startDate !== undefined && {startDate: payload.startDate}),
   };
 }
 
 export async function getTasks(currentUser?: User | null) {
-  const snapshot = await firestore()
-    .collection('tasks')
-    .orderBy('createdTime', 'desc')
-    .get();
-
-  const tasks = snapshot.docs.map(doc => normalizeTask(doc.id, doc.data()));
-
-  if (!currentUser || currentUser.role === 'Admin') {
-    return tasks;
+  if (!currentUser) {
+    return [];
   }
 
-  return tasks.filter(task =>
-    task.assignedUsers.some(assignedUser => assignedUser.id === currentUser.id),
-  );
+  const tasksRef = firestore().collection('tasks');
+
+  // Personel yalnızca kendi görevlerini sorgular; firestore.rules da bunu zorunlu kılar.
+  const snapshot =
+    currentUser.role === 'Admin'
+      ? await tasksRef.get()
+      : await tasksRef
+          .where('assignedUserIds', 'array-contains', currentUser.id)
+          .get();
+
+  return snapshot.docs
+    .map(doc => normalizeTask(doc.id, doc.data()))
+    .sort((a, b) => b.createdTime.localeCompare(a.createdTime));
 }
 
 export async function getTaskById(id: string) {
   const doc = await firestore().collection('tasks').doc(id).get();
 
-  if (!doc.exists) {
+  if (!doc.exists()) {
     throw new Error('Görev bulunamadı.');
   }
 
@@ -140,6 +151,11 @@ export async function updateTask(id: string, payload: UpdateTaskPayload) {
   const taskDocument = await buildTaskDocument(payload);
 
   await firestore().collection('tasks').doc(id).update(taskDocument);
+  return getTaskById(id);
+}
+
+export async function updateTaskStatus(id: string, statusCode: number) {
+  await firestore().collection('tasks').doc(id).update({statusCode});
   return getTaskById(id);
 }
 
